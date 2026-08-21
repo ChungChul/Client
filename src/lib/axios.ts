@@ -4,8 +4,13 @@ import * as SecureStore from 'expo-secure-store';
 import { refreshAccessToken } from '@/features/auth/api/authApi';
 import { logger } from '@/lib/logger';
 
+// 로컬 개발(__DEV__)에서는 EXPO_PUBLIC_API_URL_DEV, 배포 빌드에서는 EXPO_PUBLIC_API_URL_PROD를 사용한다.
+const API_BASE_URL = __DEV__
+  ? process.env.EXPO_PUBLIC_API_URL_DEV
+  : process.env.EXPO_PUBLIC_API_URL_PROD;
+
 const apiClient = axios.create({
-  baseURL: process.env.EXPO_PUBLIC_API_URL,
+  baseURL: API_BASE_URL,
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
@@ -17,7 +22,9 @@ const apiClient = axios.create({
 
 // expo-secure-store는 웹을 지원하지 않으므로 웹에서는 localStorage로 대체한다.
 const getStoredToken = (key: string): Promise<string | null> =>
-  Platform.OS === 'web' ? Promise.resolve(localStorage.getItem(key)) : SecureStore.getItemAsync(key);
+  Platform.OS === 'web'
+    ? Promise.resolve(localStorage.getItem(key))
+    : SecureStore.getItemAsync(key);
 
 const setStoredToken = (key: string, value: string): Promise<void> => {
   if (Platform.OS === 'web') {

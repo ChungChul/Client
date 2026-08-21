@@ -28,6 +28,11 @@ export default function RootLayout() {
                 options={{ title: '마이페이지', headerTitleAlign: 'center' }}
               />
             </Stack>
+            {Platform.OS === 'web' && (
+              // 웹 전용 모달(바텀시트 등)이 앱 폭(webContainer) 안에서만 뜨도록 하는 포털 대상.
+              // RN Modal은 document.body로 포털되어 이 컨테이너를 벗어나므로, 웹 모달은 여기로 포털한다.
+              <View nativeID="web-modal-root" style={styles.webModalRoot} pointerEvents="box-none" />
+            )}
           </View>
         </View>
       </QueryClientProvider>
@@ -41,6 +46,7 @@ const styles = StyleSheet.create({
   },
   webContainer: {
     flex: 1,
+    position: 'relative',
     maxWidth: 430,
     width: '100%',
     marginHorizontal: 'auto',
@@ -55,5 +61,13 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f0f0f0', // 컨테이너 바깥 배경색
     alignItems: 'center',
+  },
+  webModalRoot: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 1000,
   },
 });

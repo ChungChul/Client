@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { login as kakaoLogin } from '@react-native-seoul/kakao-login';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import * as SecureStore from 'expo-secure-store';
@@ -5,6 +6,7 @@ import { router } from 'expo-router';
 
 import { socialLogin, testLogin } from '../api/authApi';
 import { getUserProfile } from '../api/userApi';
+import { exchangeKakaoCodeForToken, redirectToKakaoLogin } from '../lib/kakaoWebAuth';
 import { useAuthStore } from '@/store/authStore';
 import { logger } from '@/lib/logger';
 
@@ -50,10 +52,26 @@ export const useSocialLogin = () => {
 
   const handleKakaoLogin = async () => {
     try {
+      // 웹은 네이티브 카카오 SDK를 쓸 수 없어 REST API 키 기반 인가 코드 리다이렉트로 분기 처리
+      if (Platform.OS === 'web') {
+        redirectToKakaoLogin();
+        return;
+      }
       const kakaoToken = await kakaoLogin();
       await processBackendLogin('kakao', kakaoToken.accessToken);
     } catch (e) {
       logger.error('카카오 로그인 실패:', e);
+    }
+  };
+
+  // 웹 카카오 로그인 콜백 화면(kakao-callback)에서 받은 인가 코드를 마무리 처리한다.
+  const handleKakaoCallback = async (code: string) => {
+    try {
+      const accessToken = await exchangeKakaoCodeForToken(code);
+      await processBackendLogin('kakao', accessToken);
+    } catch (e) {
+      console.error('카카오 로그인 실패:', e);
+      router.replace('/(auth)/login');
     }
   };
 
@@ -74,5 +92,5 @@ export const useSocialLogin = () => {
     }
   };
 
-  return { handleKakaoLogin, handleGoogleLogin, handleTestLogin };
+  return { handleKakaoLogin, handleKakaoCallback, handleGoogleLogin, handleTestLogin };
 };

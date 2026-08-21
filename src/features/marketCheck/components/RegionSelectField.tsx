@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Modal, FlatList } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Modal, FlatList, Platform } from 'react-native';
+import { createPortal } from 'react-dom';
 import { Ionicons } from '@expo/vector-icons';
 
 import { colors, spacing, fontSize, fontWeight, radius } from '@/constants';
@@ -23,6 +24,30 @@ export default function RegionSelectField({
 }: RegionSelectFieldProps) {
   const [visible, setVisible] = useState(false);
 
+  const sheetContent = (
+    <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={() => setVisible(false)}>
+      <View style={styles.sheet}>
+        <Text style={styles.sheetTitle}>{label} 선택</Text>
+        <FlatList
+          data={options}
+          keyExtractor={(item) => item}
+          renderItem={({ item }) => (
+            <TouchableOpacity
+              style={styles.option}
+              onPress={() => {
+                onChange(item);
+                setVisible(false);
+              }}
+            >
+              <Text style={styles.optionText}>{item}</Text>
+            </TouchableOpacity>
+          )}
+          style={styles.optionList}
+        />
+      </View>
+    </TouchableOpacity>
+  );
+
   return (
     <View>
       <Text style={styles.label}>{label}</Text>
@@ -38,33 +63,19 @@ export default function RegionSelectField({
         <Ionicons name="chevron-down" size={18} color={colors.text.secondary} />
       </TouchableOpacity>
 
-      <Modal visible={visible} transparent animationType="slide">
-        <TouchableOpacity
-          style={styles.backdrop}
-          activeOpacity={1}
-          onPress={() => setVisible(false)}
-        >
-          <View style={styles.sheet}>
-            <Text style={styles.sheetTitle}>{label} 선택</Text>
-            <FlatList
-              data={options}
-              keyExtractor={(item) => item}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={styles.option}
-                  onPress={() => {
-                    onChange(item);
-                    setVisible(false);
-                  }}
-                >
-                  <Text style={styles.optionText}>{item}</Text>
-                </TouchableOpacity>
-              )}
-              style={styles.optionList}
-            />
-          </View>
-        </TouchableOpacity>
-      </Modal>
+      {visible &&
+        (Platform.OS === 'web'
+          ? // 웹에서는 RN Modal이 document.body로 포털되어 앱 폭 컨테이너를 벗어나므로,
+            // app/_layout.tsx가 마련해둔 web-modal-root(앱 폭 컨테이너 내부)로 직접 포털한다.
+            (() => {
+              const portalTarget = document.getElementById('web-modal-root');
+              return portalTarget ? createPortal(sheetContent, portalTarget) : null;
+            })()
+          : (
+              <Modal visible={visible} transparent animationType="slide">
+                {sheetContent}
+              </Modal>
+            ))}
     </View>
   );
 }
